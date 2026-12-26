@@ -15,7 +15,7 @@ window.wasmBindings = bindings;
 let wasm;
 try {
 
-    wasm = await init({ module_or_path: './mesh-view-8278054105140b9f_bg.wasm' });
+    wasm = await init({ module_or_path: './mesh-view-fb022d9266294b37_bg.wasm' });
 } catch (error) {
     dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
     throw error;
@@ -473,7 +473,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
       line-height: 1.5;
     }
   </style>
-<link rel="modulepreload" href="./mesh-view-6940385fe59d2a6c.js" crossorigin="anonymous" integrity="sha384-0n6HoLJCivOyj0dSERU2Nys8AoGmMxfXtp0PyTn2I5kJBuLKcN26q5vvq7IUZ1EW"><link rel="preload" href="./mesh-view-8278054105140b9f_bg.wasm" crossorigin="anonymous" integrity="sha384-Zstcd0Ls7n4DzR866eFswB7tgwiAGdlgmcwKMDYI+6ivCqbpaveMJuEF1L7BI4vd" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./mesh-view-6940385fe59d2a6c.js" crossorigin="anonymous" integrity="sha384-0n6HoLJCivOyj0dSERU2Nys8AoGmMxfXtp0PyTn2I5kJBuLKcN26q5vvq7IUZ1EW"><link rel="preload" href="./mesh-view-fb022d9266294b37_bg.wasm" crossorigin="anonymous" integrity="sha384-uAVkRrOI8lWop38k1H9A/6ApXEhoHRribhSFI5LA0DSBHtj3DdNQDoN6+jmWgCX5" as="fetch" type="application/wasm"></head>
 <body>
   <div id="stage">
     <canvas id="game-canvas" width="1080" height="1920"></canvas>
