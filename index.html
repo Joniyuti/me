@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="dark" />
+  <title>Mesh View - XYZ Axes & Grid</title>
+  
+<script type="module">
+import init, * as bindings from './mesh-view-6940385fe59d2a6c.js';
+
+window.wasmBindings = bindings;
+
+let wasm;
+try {
+
+    wasm = await init({ module_or_path: './mesh-view-8278054105140b9f_bg.wasm' });
+} catch (error) {
+    dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
+    throw error;
+}
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --aspect: 9 / 16;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      position: fixed;
+      inset: 0;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #f0f6ff;
+      overscroll-behavior: none;
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: geometricPrecision;
+    }
+
+    @supports (height: 100dvh) {
+      html, body { width: 100dvw; height: 100dvh; }
+    }
+
+    #stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(100vw, calc(100vh * 9 / 16));
+      height: min(100vh, calc(100vw * 16 / 9));
+      max-width: 100dvw;
+      max-height: 100dvh;
+      background: #040814;
+      overflow: hidden;
+      box-shadow: 0 0 48px rgba(0, 180, 255, 0.12);
+      container-type: size;
+      container-name: stage;
+    }
+
+    @supports (height: 100dvh) {
+      #stage {
+        width: min(100dvw, calc(100dvh * 9 / 16));
+        height: min(100dvh, calc(100dvw * 16 / 9));
+      }
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 2.2cqh;
+      left: 3.6cqw;
+      right: 3.6cqw;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1cqh;
+      pointer-events: none;
+    }
+
+    .top-bar-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 1.5cqw;
+      pointer-events: none;
+    }
+
+    .top-bar-row-sub {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bottom-bar {
+      position: absolute;
+      bottom: 2.4cqh;
+      left: 3.6cqw;
+      right: 3.6cqw;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 1.5cqw;
+      pointer-events: none;
+    }
+
+    .btn-icon,
+    .btn-view {
+      pointer-events: auto;
+      touch-action: manipulation;
+      width: 100%;
+      min-width: 0;
+      height: 5.5cqh;
+      padding: 0 0.4cqw;
+      font-size: 1.7cqh;
+      font-weight: 900;
+      color: #dff5ff;
+      background: rgba(8, 22, 48, 0.9);
+      border: 0.18cqh solid rgba(100, 205, 255, 0.65);
+      border-radius: 1.35cqh;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-view {
+      height: 5.4cqh;
+      font-size: 1.95cqh;
+      padding: 0;
+      border-radius: 1.3cqh;
+    }
+
+    .btn-icon.active,
+    .btn-view:active {
+      color: #041326;
+      background: linear-gradient(180deg, #a8f4ff 0%, #37c6ff 100%);
+      border-color: #e6fbff;
+      box-shadow: 0 0 1.2cqh rgba(55, 198, 255, 0.55);
+    }
+
+    .btn-icon:active,
+    .btn-view:active { transform: scale(0.95); }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 6.2cqh;
+      font-size: 2.1cqh;
+      font-weight: 800;
+      color: #e6f4ff;
+      background: rgba(16, 36, 72, 0.94);
+      border: 0.18cqh solid rgba(110, 200, 255, 0.65);
+      border-radius: 1.5cqh;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .btn-danger {
+      width: 100%;
+      min-height: 6.2cqh;
+      font-size: 2.1cqh;
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(180deg, #ff4d6d, #c9184a);
+      border: 0.18cqh solid #ffb3c1;
+      border-radius: 1.5cqh;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .dialog-backdrop {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2.1cqh;
+      background: rgba(0, 4, 14, 0.85);
+      z-index: 30;
+    }
+
+    .dialog-backdrop.active { display: flex; }
+    #dialog-confirm-delete { z-index: 50; }
+
+    .dialog-panel {
+      position: relative;
+      width: 100%;
+      height: auto;
+      max-height: 82cqh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #0d1f3e 0%, #071226 100%);
+      border: 0.22cqh solid rgba(100, 210, 255, 0.72);
+      border-radius: 2cqh;
+      box-shadow: 0 1.2cqh 4cqh rgba(0, 0, 0, 0.9);
+      overflow: hidden;
+    }
+
+    .dialog-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.2cqh;
+      min-height: 7.9cqh;
+      padding: 1.2cqh 1.4cqh 1.2cqh 2.1cqh;
+      border-bottom: 0.16cqh solid rgba(100, 200, 255, 0.35);
+      background: rgba(6, 18, 40, 0.96);
+    }
+
+    .dialog-title {
+      font-size: 2.3cqh;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #a8ebff;
+      margin: 0;
+      line-height: 1.25;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .dialog-close-btn {
+      flex: 0 0 5.8cqh;
+      width: 5.8cqh;
+      height: 5.8cqh;
+      padding: 0;
+      border: 0.22cqh solid rgba(145, 224, 255, 0.9);
+      border-radius: 1.5cqh;
+      background: rgba(24, 56, 104, 0.96);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .close-canvas {
+      width: 5.4cqh;
+      height: 5.4cqh;
+      display: block;
+      pointer-events: none;
+    }
+
+    .custom-scroll-container {
+      position: relative;
+      flex: 1 1 auto;
+      display: flex;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .custom-scroll-viewport {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      padding: 2cqh 1.8cqw;
+      touch-action: none;
+    }
+
+    .custom-scroll-content {
+      will-change: transform;
+    }
+
+    .custom-scrollbar-track {
+      flex: 0 0 4.2cqw;
+      width: 4.2cqw;
+      align-self: stretch;
+      margin: 1.2cqh 0.9cqw 1.2cqh 0;
+      border-radius: 2cqh;
+      background: rgba(255, 255, 255, 0.14);
+      border: 0.16cqh solid rgba(110, 200, 255, 0.35);
+      position: relative;
+      cursor: pointer;
+      display: none;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    .custom-scrollbar-track.visible { display: block; }
+
+    .custom-scrollbar-thumb {
+      position: absolute;
+      left: 0.35cqw;
+      right: 0.35cqw;
+      top: 0;
+      height: 6cqh;
+      border-radius: 1.6cqh;
+      background: linear-gradient(180deg, #7be6ff, #2798ff);
+      border: 0.18cqh solid #d9f8ff;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: 0 0 0.8cqh rgba(55, 198, 255, 0.35);
+    }
+
+    .picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9cqh;
+    }
+
+    .picker-item {
+      width: 100%;
+      min-height: 6.2cqh;
+      padding: 1.1cqh 1.8cqw;
+      border-radius: 1.35cqh;
+      border: 0.16cqh solid rgba(110, 195, 255, 0.42);
+      background: rgba(12, 29, 60, 0.92);
+      color: #dff5ff;
+      font-size: 1.95cqh;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.2cqw;
+    }
+
+    .picker-item.active {
+      color: #041326;
+      background: linear-gradient(180deg, #a8f4ff 0%, #37c6ff 100%);
+      border-color: #e6fbff;
+      box-shadow: 0 0 1.2cqh rgba(55, 198, 255, 0.45);
+    }
+
+    .picker-item-meta {
+      font-size: 1.55cqh;
+      opacity: 0.82;
+      white-space: nowrap;
+    }
+
+    .setting-group {
+      margin-bottom: 2.1cqh;
+      padding: 1.7cqh 1.8cqw;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0.12cqh solid rgba(100, 190, 255, 0.28);
+      border-radius: 1.5cqh;
+    }
+
+    .setting-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .setting-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.1cqh;
+      font-size: 2.1cqh;
+      font-weight: 800;
+    }
+
+    .plane-btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.1cqw;
+    }
+
+    .btn-plane {
+      min-height: 6.1cqh;
+      font-size: 2.2cqh;
+      font-weight: 900;
+      color: #b8d8f8;
+      background: rgba(12, 28, 58, 0.92);
+      border: 0.16cqh solid rgba(110, 190, 240, 0.45);
+      border-radius: 1.3cqh;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .btn-plane.active {
+      color: #041326;
+      background: linear-gradient(180deg, #a8f4ff 0%, #37c6ff 100%);
+      border-color: #e6fbff;
+      box-shadow: 0 0 1.3cqh rgba(55, 198, 255, 0.55);
+    }
+
+    .custom-slider {
+      position: relative;
+      width: 100%;
+      height: 6.8cqh;
+      margin: 0.3cqh 0 0.6cqh;
+      touch-action: none;
+      user-select: none;
+    }
+    .custom-slider-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1.2cqh;
+      margin-top: -0.6cqh;
+      border-radius: 0.6cqh;
+      background: rgba(80, 140, 200, 0.35);
+      pointer-events: none;
+    }
+    .custom-slider-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      border-radius: 0.6cqh;
+      background: linear-gradient(90deg, #1a8fcc, #37c6ff);
+      pointer-events: none;
+    }
+    .custom-slider-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 4.2cqh;
+      height: 4.2cqh;
+      margin-top: -2.1cqh;
+      margin-left: -2.1cqh;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #a8f4ff 0%, #37c6ff 100%);
+      border: 0.22cqh solid #e6fbff;
+      box-shadow: 0 0 1cqh rgba(55, 198, 255, 0.55);
+      cursor: grab;
+      touch-action: none;
+      z-index: 2;
+    }
+    .custom-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.08);
+    }
+
+    .confirm-body {
+      padding: 3.3cqh 2.3cqw;
+      font-size: 2.1cqh;
+      line-height: 1.65;
+      text-align: center;
+      color: #eef6ff;
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 1.4cqw;
+      padding: 0 2cqw 2.5cqh;
+    }
+
+    .setting-note {
+      font-size: 1.85cqh;
+      color: #b8d5f5;
+      margin: 0 0 1.4cqh;
+      line-height: 1.5;
+    }
+  </style>
+<link rel="modulepreload" href="./mesh-view-6940385fe59d2a6c.js" crossorigin="anonymous" integrity="sha384-0n6HoLJCivOyj0dSERU2Nys8AoGmMxfXtp0PyTn2I5kJBuLKcN26q5vvq7IUZ1EW"><link rel="preload" href="./mesh-view-8278054105140b9f_bg.wasm" crossorigin="anonymous" integrity="sha384-Zstcd0Ls7n4DzR866eFswB7tgwiAGdlgmcwKMDYI+6ivCqbpaveMJuEF1L7BI4vd" as="fetch" type="application/wasm"></head>
+<body>
+  <div id="stage">
+    <canvas id="game-canvas" width="1080" height="1920"></canvas>
+
+    <div class="top-bar">
+      <div class="top-bar-row">
+        <button id="btn-mode-rotate" class="btn-icon active" type="button" aria-pressed="true">回転</button>
+        <button id="btn-mode-pan" class="btn-icon" type="button" aria-pressed="false">移動</button>
+        <button id="btn-camera-reset" class="btn-icon" type="button">リセット</button>
+        <button id="btn-top-axis" class="btn-icon active" type="button" aria-pressed="true">軸表示</button>
+        <button id="btn-top-grid" class="btn-icon" type="button">グリッド</button>
+        <button id="btn-top-settings" class="btn-icon" type="button">設定</button>
+      </div>
+      <div class="top-bar-row top-bar-row-sub">
+        <button id="btn-top-mesh" class="btn-icon" type="button">メッシュ</button>
+        <button id="btn-top-material" class="btn-icon" type="button">マテリアル</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button id="btn-view-front" class="btn-view" type="button">前</button>
+      <button id="btn-view-back" class="btn-view" type="button">後</button>
+      <button id="btn-view-right" class="btn-view" type="button">右</button>
+      <button id="btn-view-left" class="btn-view" type="button">左</button>
+      <button id="btn-view-top" class="btn-view" type="button">上</button>
+      <button id="btn-view-bottom" class="btn-view" type="button">下</button>
+    </div>
+
+    <div id="dialog-mesh" class="dialog-backdrop">
+      <div class="dialog-panel">
+        <div class="dialog-header">
+          <h2 class="dialog-title">メッシュ選択</h2>
+          <button id="btn-close-mesh" class="dialog-close-btn" type="button" aria-label="閉じる">
+            <canvas class="close-canvas" data-stroke="#e6f7ff"></canvas>
+          </button>
+        </div>
+        <div id="scroll-mesh" class="custom-scroll-container">
+          <div class="custom-scroll-viewport">
+            <div class="custom-scroll-content">
+              <div id="list-mesh" class="picker-list"></div>
+            </div>
+          </div>
+          <div class="custom-scrollbar-track">
+            <div class="custom-scrollbar-thumb"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dialog-material" class="dialog-backdrop">
+      <div class="dialog-panel">
+        <div class="dialog-header">
+          <h2 class="dialog-title">マテリアル選択</h2>
+          <button id="btn-close-material" class="dialog-close-btn" type="button" aria-label="閉じる">
+            <canvas class="close-canvas" data-stroke="#e6f7ff"></canvas>
+          </button>
+        </div>
+        <div id="scroll-material" class="custom-scroll-container">
+          <div class="custom-scroll-viewport">
+            <div class="custom-scroll-content">
+              <div id="list-material" class="picker-list"></div>
+            </div>
+          </div>
+          <div class="custom-scrollbar-track">
+            <div class="custom-scrollbar-thumb"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dialog-grid" class="dialog-backdrop">
+      <div class="dialog-panel">
+        <div class="dialog-header">
+          <h2 class="dialog-title">グリッド設定</h2>
+          <button id="btn-close-grid" class="dialog-close-btn" type="button" aria-label="閉じる">
+            <canvas class="close-canvas" data-stroke="#e6f7ff"></canvas>
+          </button>
+        </div>
+        <div id="scroll-grid" class="custom-scroll-container">
+          <div class="custom-scroll-viewport">
+            <div class="custom-scroll-content">
+              <div class="setting-group">
+                <div class="setting-label-row"><span>表示する平面</span></div>
+                <div class="plane-btn-row">
+                  <button id="btn-plane-xy" class="btn-plane" type="button" aria-pressed="false">XY</button>
+                  <button id="btn-plane-yz" class="btn-plane" type="button" aria-pressed="false">YZ</button>
+                  <button id="btn-plane-xz" class="btn-plane active" type="button" aria-pressed="true">XZ</button>
+                </div>
+              </div>
+              <div class="setting-group">
+                <div class="setting-label-row">
+                  <span>グリッドの1辺</span>
+                  <span id="label-grid-size">10</span>
+                </div>
+                <div id="slider-grid-size" class="custom-slider" role="slider" aria-valuemin="0" aria-valuemax="50" aria-valuenow="10" tabindex="0">
+                  <div class="custom-slider-track">
+                    <div class="custom-slider-fill"></div>
+                  </div>
+                  <div class="custom-slider-thumb"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="custom-scrollbar-track">
+            <div class="custom-scrollbar-thumb"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dialog-settings" class="dialog-backdrop">
+      <div class="dialog-panel">
+        <div class="dialog-header">
+          <h2 class="dialog-title">設定</h2>
+          <button id="btn-close-settings" class="dialog-close-btn" type="button" aria-label="閉じる">
+            <canvas class="close-canvas" data-stroke="#e6f7ff"></canvas>
+          </button>
+        </div>
+        <div id="scroll-settings" class="custom-scroll-container">
+          <div class="custom-scroll-viewport">
+            <div class="custom-scroll-content">
+              <div class="setting-group">
+                <div class="setting-label-row"><span>セーブデータ管理</span></div>
+                <p class="setting-note">
+                  グリッド表示状態と1辺サイズは自動で保存されます。削除すると初期状態（XZ / 10）に戻ります。
+                </p>
+                <button id="btn-open-delete-confirm" class="btn-danger" type="button">セーブデータを削除する</button>
+              </div>
+            </div>
+          </div>
+          <div class="custom-scrollbar-track">
+            <div class="custom-scrollbar-thumb"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dialog-confirm-delete" class="dialog-backdrop">
+      <div class="dialog-panel">
+        <div class="dialog-header">
+          <h2 class="dialog-title" style="color:#ff99ac;">削除の確認</h2>
+          <button id="btn-close-confirm-delete" class="dialog-close-btn" type="button" aria-label="閉じる">
+            <canvas class="close-canvas" data-stroke="#ffe6ec"></canvas>
+          </button>
+        </div>
+        <div class="confirm-body">
+          セーブデータを削除して初期状態に戻します。<br />よろしいですか？
+        </div>
+        <div class="confirm-actions">
+          <button id="btn-cancel-delete" class="btn-secondary" type="button">キャンセル</button>
+          <button id="btn-confirm-delete" class="btn-danger" type="button">削除する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
